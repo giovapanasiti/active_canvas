@@ -51,9 +51,13 @@ module ActiveCanvas
 
     # Freeze the data source registry after all after_initialize hooks have run
     # (including the host app's own after_initialize blocks that register sources)
-    # so subsequent registration attempts raise loudly.
-    initializer "active_canvas.freeze_data_sources", after: :finisher_hook do
-      ActiveCanvas::DataSources.freeze!
+    # so subsequent registration attempts raise loudly. Register the callback from
+    # an initializer rather than depending on :finisher_hook, which would pull the
+    # finisher chain ahead of railties loaded after this engine.
+    initializer "active_canvas.freeze_data_sources" do |app|
+      app.config.after_initialize do
+        ActiveCanvas::DataSources.freeze!
+      end
     end
   end
 end
